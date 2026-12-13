@@ -15,17 +15,17 @@
 
 #define SHARED_RESOURCES_SUBPATH "SLOPMachine"
 
-#define PLUG_CHANNEL_IO "2-2"
+#define PLUG_CHANNEL_IO "0-2"
 
 #define PLUG_LATENCY 0
-#define PLUG_TYPE 0
-#define PLUG_DOES_MIDI_IN 0
+#define PLUG_TYPE 1
+#define PLUG_DOES_MIDI_IN 1
 #define PLUG_DOES_MIDI_OUT 0
 #define PLUG_DOES_MPE 0
 #define PLUG_DOES_STATE_CHUNKS 0
 #define PLUG_HAS_UI 1
-#define PLUG_WIDTH 1024
-#define PLUG_HEIGHT 768
+#define PLUG_WIDTH 900
+#define PLUG_HEIGHT 740
 #define PLUG_FPS 60
 #define PLUG_SHARED_RESOURCES 0
 #define PLUG_HOST_RESIZE 1
@@ -44,15 +44,15 @@
 #define AAX_TYPE_IDS_AUDIOSUITE 'ITA1'
 #define AAX_PLUG_MFR_STR "Acme"
 #define AAX_PLUG_NAME_STR "SLOPMachine\nIPEF"
-#define AAX_PLUG_CATEGORY_STR "Effect"
-#define AAX_DOES_AUDIOSUITE 1
+#define AAX_PLUG_CATEGORY_STR "Synth"
+#define AAX_DOES_AUDIOSUITE 0
 
-#define VST3_SUBCATEGORY "Fx"
+#define VST3_SUBCATEGORY "Instrument|Synth"
 
 #define CLAP_MANUAL_URL "https://iplug2.github.io/manuals/example_manual.pdf"
 #define CLAP_SUPPORT_URL "https://github.com/iPlug2/iPlug2/wiki"
-#define CLAP_DESCRIPTION "A simple audio effect for modifying gain"
-#define CLAP_FEATURES "audio-effect"//, "utility"
+#define CLAP_DESCRIPTION "Slop Machine cartoon sound generator"
+#define CLAP_FEATURES "instrument", "synthesizer"
 
 #define APP_NUM_CHANNELS 2
 #define APP_N_VECTOR_WAIT 0
@@ -60,4 +60,4 @@
 #define APP_COPY_AUV3 0
 #define APP_SIGNAL_VECTOR_SIZE 64
 
-#define ROBOTO_FN "Roboto-Regular.ttf"
+#define LILITA_FN "LilitaOne-Regular.ttf"

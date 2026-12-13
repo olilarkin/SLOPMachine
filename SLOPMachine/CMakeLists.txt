@@ -22,9 +22,11 @@ iplug_add_plugin(${PROJECT_NAME}
   SOURCES
     SLOPMachine.cpp
     SLOPMachine.h
+    MachineUI.h
+    SlopVoice.h
     resources/resource.h
   RESOURCES
-    resources/fonts/Roboto-Regular.ttf
+    resources/fonts/LilitaOne-Regular.ttf
   FORMATS
     MINIMAL_PLUGINS APP WASM
   DEFINES

@@ -3,6 +3,13 @@ name: Build Wasm
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
 env:
   PROJECT_NAME: SLOPMachine
 
@@ -54,15 +61,21 @@ jobs:
           npx playwright install --with-deps chromium
           node ${{env.PROJECT_NAME}}/scripts/make_social_card.js ${{env.PROJECT_NAME}}/build-web-wasm
 
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
-          name: ${{env.PROJECT_NAME}}-wasm
           path: ${{env.PROJECT_NAME}}/build-web-wasm
 
-      - name: Publish to pages
-        uses: JamesIves/github-pages-deploy-action@v4
-        with:
-          token: ${{secrets.GITHUB_TOKEN}}
-          branch: gh-pages
-          folder: ${{env.PROJECT_NAME}}/build-web-wasm
+  deploy:
+    needs: build-wasm
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

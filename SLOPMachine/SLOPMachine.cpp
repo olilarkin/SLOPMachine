@@ -1,58 +1,71 @@
 #include "SLOPMachine.h"
 #include "IPlug_include_in_plug_src.h"
-
 #if IPLUG_EDITOR
-#include "IControls.h"
+#include "MachineUI.h"
 #endif
 
 SLOPMachine::SLOPMachine(const InstanceInfo& info)
-: iplug::Plugin(info, MakeConfig(kNumParams, kNumPresets))
+: Plugin(info, MakeConfig(kNumParams, 1))
 {
-  GetParam(kParamGain)->InitDouble("Gain", 0., 0., 100.0, 0.01, "%");
-
-#if IPLUG_EDITOR // http://bit.ly/2S64BDd
-  mMakeGraphicsFunc = [&]() {
-    return MakeGraphics(*this, PLUG_WIDTH, PLUG_HEIGHT, PLUG_FPS);
-  };
-  
-  mLayoutFunc = [&](IGraphics* pGraphics) {
-    const IRECT bounds = pGraphics->GetBounds();
-    const IRECT innerBounds = bounds.GetPadded(-10.f);
-    const IRECT sliderBounds = innerBounds.GetFromLeft(150).GetMidVPadded(100);
-    const IRECT versionBounds = innerBounds.GetFromTRHC(300, 20);
-    const IRECT titleBounds = innerBounds.GetCentredInside(300, 50);
-
-    if (pGraphics->NControls()) {
-      pGraphics->GetBackgroundControl()->SetTargetAndDrawRECTs(bounds);
-      pGraphics->GetControlWithTag(kCtrlTagSlider)->SetTargetAndDrawRECTs(sliderBounds);
-      pGraphics->GetControlWithTag(kCtrlTagTitle)->SetTargetAndDrawRECTs(titleBounds);
-      pGraphics->GetControlWithTag(kCtrlTagVersionNumber)->SetTargetAndDrawRECTs(versionBounds);
+  GetParam(kVoice)->InitEnum("Voice", 0, {"Duck", "Frog", "Robot", "Pig"});
+  GetParam(kBend)->InitEnum("Bend", 0, {"Boing", "Dive", "Wiggle", "Rocket"});
+  GetParam(kFinish)->InitEnum("Finish", 0, {"Echo", "Bubbles", "Zap", "Glitch"});
+  GetParam(kVolume)->InitDouble("Volume", 70., 0., 100., .1, "%");
+#if IPLUG_EDITOR
+  mMakeGraphicsFunc = [&]() { return MakeGraphics(*this, PLUG_WIDTH, PLUG_HEIGHT, PLUG_FPS); };
+  mLayoutFunc = [](IGraphics* g) {
+    const auto bounds = g->GetBounds();
+    if (g->NControls())
+    {
+      g->GetBackgroundControl()->SetTargetAndDrawRECTs(bounds);
+      g->GetControlWithTag(kMachine)->SetTargetAndDrawRECTs(bounds);
       return;
     }
-
-    pGraphics->SetLayoutOnResize(true);
-    pGraphics->AttachCornerResizer(EUIResizerMode::Size, true);
-    pGraphics->LoadFont("Roboto-Regular", ROBOTO_FN);
-    pGraphics->AttachPanelBackground(COLOR_LIGHT_GRAY);
-    pGraphics->AttachControl(new IVSliderControl(sliderBounds, kParamGain), kCtrlTagSlider);
-    pGraphics->AttachControl(new ITextControl(titleBounds, "iPlug2 SLOPMachine", IText(30)), kCtrlTagTitle);
-    WDL_String buildInfoStr;
-    GetBuildInfoStr(buildInfoStr, __DATE__, __TIME__);
-    pGraphics->AttachControl(new ITextControl(versionBounds, buildInfoStr.Get(), DEFAULT_TEXT.WithAlign(EAlign::Far)), kCtrlTagVersionNumber);
+    g->SetLayoutOnResize(true);
+    g->AttachCornerResizer(EUIResizerMode::Size, true);
+    g->LoadFont("Lilita", LILITA_FN);
+    g->AttachPanelBackground(IColor(255, 88, 213, 203));
+    g->AttachControl(new MachineUI(bounds), kMachine);
   };
 #endif
 }
 
 #if IPLUG_DSP
-void SLOPMachine::ProcessBlock(sample** inputs, sample** outputs, int nFrames)
-{ 
-  const int nChans = NOutChansConnected();
-  const double gain = GetParam(kParamGain)->Value() / 100.;
-  
-  for (int s = 0; s < nFrames; s++) {
-    for (int c = 0; c < nChans; c++) {
-      outputs[c][s] = inputs[c][s] * gain;
+void SLOPMachine::OnReset()
+{
+  mQueue.Clear();
+  mQueue.Resize(GetBlockSize());
+  mSound = {};
+  mLast = mFade = 0.;
+}
+
+void SLOPMachine::ProcessMidiMsg(const IMidiMsg& msg)
+{
+  if (msg.StatusMsg() == IMidiMsg::kNoteOn && msg.Velocity())
+    mQueue.Add(msg);
+}
+
+void SLOPMachine::ProcessBlock(sample**, sample** outputs, int nFrames)
+{
+  const double dt = 1. / GetSampleRate();
+  const double level = GetParam(kVolume)->Value() * .01;
+  const int channels = NOutChansConnected();
+  for (int i = 0; i < nFrames; ++i)
+  {
+    while (!mQueue.Empty() && mQueue.Peek().mOffset <= i)
+    {
+      const auto& msg = mQueue.Peek();
+      mFade = mLast;
+      mSound.Trigger(GetParam(kVoice)->Int(), GetParam(kBend)->Int(), GetParam(kFinish)->Int(),
+                     msg.NoteNumber(), msg.Velocity());
+      mQueue.Remove();
     }
+    mLast = mSound.Tick(dt) + mFade;
+    mFade *= 1. - 1500.*dt;
+    if (std::abs(mFade) < 1.e-9) mFade = 0.;
+    for (int c = 0; c < channels; ++c)
+      outputs[c][i] = mLast * level;
   }
+  mQueue.Flush(nFrames);
 }
 #endif
