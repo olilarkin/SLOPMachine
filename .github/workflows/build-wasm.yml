@@ -61,6 +61,12 @@ jobs:
           npx playwright install --with-deps chromium
           node ${{env.PROJECT_NAME}}/scripts/make_social_card.js ${{env.PROJECT_NAME}}/build-web-wasm
 
+      # Pages only serves world-readable files. The worklet shim step (wrap_wasm_dsp.cmake)
+      # rewrites <project>-dsp.js via mkstemp, which leaves it mode 0600, so Pages served it
+      # without its contents and the AudioWorklet found no DSP Module.
+      - name: Make Pages files readable
+        run: chmod -R a+rX ${{env.PROJECT_NAME}}/build-web-wasm
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
